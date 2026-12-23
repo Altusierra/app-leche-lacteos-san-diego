@@ -4370,6 +4370,7 @@ function _renderLiqMatriz(){
     <div style="margin-bottom:12px;"><input id="liq-search-input" type="text" placeholder="🔍 Buscar ganadero..." value="${esc(searchText||'')}" oninput="window._buscarLiq(this.value)" style="width:100%;padding:10px 14px;border:2px solid var(--gris1);border-radius:10px;font-size:14px;box-sizing:border-box;"></div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
       <button class="btn btn-verde btn-sm" onclick="exportarLiqMatriz('${de}','${ha}',${precio})">⬇ Exportar Excel</button>
+      <button class="btn btn-verde btn-sm" style="margin-left:8px;" onclick="pdfMatriz('liq')">📄 PDF</button>
     </div>
     <div class="aviso-movil">📱 Desliza hacia los lados para ver todos los días</div>
     <div class="matriz-wrap">
@@ -4390,6 +4391,7 @@ function _renderLiqMatriz(){
         </tbody>
       </table>
     </div>`;
+  s.visibles=gansF;s.tabla=tab.querySelector('.tabla-matriz');// lo que se ve en este momento: lo usa el PDF
 }
 window._toggleNovLiq=function(gid){
   if(!window._liqState)return;
@@ -4685,6 +4687,7 @@ function _renderInterMatriz(){
     <div style="margin-bottom:12px;"><input id="inter-search-input" type="text" placeholder="🔍 Buscar intermediario..." value="${esc(searchText||'')}" oninput="window._buscarInter(this.value)" style="width:100%;padding:10px 14px;border:2px solid var(--gris1);border-radius:10px;font-size:14px;box-sizing:border-box;"></div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
       <button class="btn btn-naranja btn-sm" onclick="exportarInterMatriz('${de}','${ha}',${precio})">⬇ Exportar Excel</button>
+      <button class="btn btn-naranja btn-sm" style="margin-left:8px;" onclick="pdfMatriz('inter')">📄 PDF</button>
     </div>
     <div class="aviso-movil">📱 Desliza hacia los lados para ver todos los días</div>
     <div class="matriz-wrap">
@@ -4700,6 +4703,7 @@ function _renderInterMatriz(){
         </tbody>
       </table>
     </div>`;
+  s.visibles=intersF;s.tabla=tab.querySelector('.tabla-matriz');// lo que se ve en este momento: lo usa el PDF
 }
 window._toggleNovInter=function(id){
   if(!window._interState)return;
@@ -4754,6 +4758,69 @@ function exportarInterMatriz(de,ha,precio){
   const totRow=`TOTAL DIA,,${fechas.map(f=>{let ss=0;inters.forEach(([id])=>ss+=((celda[id]&&celda[id][f])||0));return fmtL(ss);}).join(',')},${fmtL(TL)},${(TL*precio).toFixed(0)},`;
   descargar(`INTERMEDIARIOS${filtroLabel} - ${de} al ${ha} - $${precio}/L\n${headers}${rows}\n${totRow}`,`intermediarios-${de}-${ha}${filtroRec!=='todos'?'-'+filtroRec:''}.csv`);
 }window.exportarInterMatriz=exportarInterMatriz;
+// ── PDF DE LIQUIDACIÓN E INTERMEDIARIOS ──
+// Toma la tabla que se ve en la pantalla (con su filtro y su búsqueda) y la abre lista para imprimir o guardar como PDF. Solo lee: no guarda ni cambia nada en la base.
+function pdfMatriz(tipo){
+  const liq=tipo==='liq',s=liq?window._liqState:window._interState,tabla=s&&s.tabla;
+  // Solo la tabla que dibujó este mismo reporte: una copia guardada sin conexión, u otro reporte que aún carga, mezclaría los pagos de una quincena con la tabla de otra
+  if(!tabla||!tabla.isConnected){modalAlert('Lo que se ve es una copia guardada, o el reporte todavía está cargando. Con internet, toca 🔍 GENERAR REPORTE y vuelve a tocar 📄 PDF.');return;}
+  if(!s.visibles.length){modalAlert('No hay nadie en la lista para sacar el PDF.');return;}
+  if(s.pagosError||!s.pagosListos){modalAlert('⚠️ No se pudo leer quién ya está pagado, y el PDF podría decir "Sin pagar" de alguien que sí lo está. Toca 🔄 Reintentar y vuelve a sacar el PDF.');return;}
+  const w=window.open('','_blank');
+  if(!w){modalAlert('El navegador bloqueó la ventana del PDF. Permite las ventanas emergentes de esta página y vuelve a tocar 📄 PDF.');return;}
+  const {de,ha,precio,fechas,celda,totalColL,pagados}=s,ids=s.visibles.map(([id])=>id),n=fechas.length,parcial=s.filtroRec!=='todos'||!!s.searchText;
+  const nov=id=>[...((liq?s.ganNovedades:s.intNovedades)[id]||[])].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const totNov=ids.reduce((t,id)=>t+nov(id).length,0),TL=ids.reduce((t,id)=>t+totalColL[id],0);
+  const dia=f=>['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(f+'T12:00:00').getDay()]+' '+fmtFechaCorta(f);
+  const largo=f=>new Date(f+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  // La tabla de la pantalla, sin botones ni notas desplegadas
+  const t=tabla.cloneNode(true);t.querySelectorAll('td[colspan]').forEach(x=>x.parentNode.remove());
+  const filas=[...t.tBodies[0].rows],gente=filas.slice(0,ids.length),fin=filas.slice(ids.length),grupos=[];
+  const nota=(h,c)=>{if(totNov)h.insertAdjacentHTML('beforeend',c);};
+  nota(t.tHead.rows[0],'<th class="cnh">📝 Notas</th>');
+  gente.forEach((tr,i)=>{
+    const id=ids[i],v=nov(id),g=document.createElement('tbody');g.append(tr);tr.className=i%2?'par':'';
+    v.forEach(x=>{const c=tr.cells[2+fechas.indexOf(x.fecha)];if(c)c.classList.add('connov');});
+    tr.cells[n+6].innerHTML=pagados[id]&&pagados[id].pagado?'<span class="pg si">✅ Pagado</span>':'<span class="pg no">Sin pagar</span>';
+    const rec=tr.cells[n+5];rec.innerHTML=rec.innerHTML.replace(' ▾','');
+    nota(tr,`<td class="cn${v.length?' hay':''}">${v.length>2?`<div><b>⬇</b><span><strong>${v.length} notas</strong>, están aquí abajo</span></div>`:v.map(x=>`<div><b>${fmtFechaCorta(x.fecha)}</b><span>${esc(x.novedad)}</span></div>`).join('')}</td>`);
+    if(v.length>2)g.insertAdjacentHTML('beforeend',`<tr class="fmas"><td colspan="${n+8}"><div class="cols">${v.map(x=>`<p><b>${dia(x.fecha)}</b> ${esc(x.novedad)}</p>`).join('')}</div></td></tr>`);
+    grupos.push(g);
+  });
+  // Con filtro o búsqueda, TOTAL DÍA suma solo a los que salen en la hoja; con búsqueda no va DIFF, porque compara la ruta completa
+  if(parcial)fechas.forEach((f,i)=>{fin[0].cells[2+i].textContent=fmtL(ids.reduce((x,id)=>x+((celda[id]&&celda[id][f])||0),0));});
+  if(s.searchText)fin.splice(1);
+  fin.forEach(tr=>{nota(tr,'<td></td>');grupos[grupos.length-1].append(tr);});
+  t.tBodies[0].replaceWith(...grupos);
+  t.querySelectorAll('[onclick]').forEach(x=>x.removeAttribute('onclick'));
+  // Medidas: oficio acostado hasta 16 días; con más días la hoja crece para que la letra no se encoja
+  const anchos=[96,54,...fechas.map(()=>39),36,72,42,45,66],px=anchos.reduce((a,b)=>a+b,0)+(totNov?150:0),W=Math.max(330,Math.ceil(px*0.2646)+16),H=Math.round(W*216/330);
+  t.classList.add('fija');t.insertAdjacentHTML('afterbegin','<colgroup>'+anchos.map(a=>`<col style="width:${a}px">`).join('')+(totNov?'<col>':'')+'</colgroup>');
+  const quien=liq?'Liquidación de ganaderos':'Liquidación de intermediarios',filtro=s.filtroRec!=='todos'?(s.recsUnicos.get(s.filtroRec)||s.filtroRec):'';
+  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n')+`
+@page{size:${W}mm ${H}mm;margin:9mm 8mm 11mm;}
+*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+html,body{background:white!important;margin:0;padding:0;min-height:0;max-width:none!important;width:100%!important;display:block!important;font-family:Arial,Helvetica,sans-serif;}
+.bot{padding:12px;text-align:center;background:#fff7ed;}@media screen{body{min-width:${px+30}px;}.hoja{padding:14px;}}@media print{.bot{display:none;}}
+.enc{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--verde);padding-bottom:7px;margin-bottom:9px;}
+.enc b{font-size:19px;color:var(--verde);}.enc small{display:block;font-size:11.5px;color:#555;margin-top:2px;}
+.caja{display:flex;gap:9px;}.caja div{background:var(--verde3);border-radius:9px;padding:6px 13px;text-align:center;font-size:9.5px;color:#555;}.caja strong{display:block;font-size:15px;color:var(--verde);}.caja .nv{background:#FEF3C7;}.caja .nv strong{color:#B45309;}
+.tabla-matriz{width:100%;font-size:9px;}.tabla-matriz th,.tabla-matriz td{position:static!important;padding:4px 3px!important;min-width:0!important;}.tabla-matriz th{font-size:8.5px!important;}
+.tabla-matriz .col-gan{max-width:none!important;font-size:9.5px;}.tabla-matriz td *{font-size:9px!important;}.tabla-matriz td:nth-child(2){white-space:normal;font-size:9px!important;}
+thead{display:table-header-group;}tbody,tr{break-inside:avoid;}
+.tabla-matriz tr td{background:#fff;}.tabla-matriz tr.par td:not([style*="background"]){background:#f9fafb;}.tabla-matriz td.connov{outline:2px solid #D97706;outline-offset:-2px;}
+.fija{table-layout:fixed;}.fija th:nth-child(2){font-size:7.5px!important;}.fija td,.fija th{padding:4px 1.5px!important;}.fija .col-gan{padding-left:4px!important;}.fija td:not(.cn) div{font-size:8px!important;}.fija td>span{padding:2px 5px!important;}
+.tabla-matriz th.cnh{text-align:left;padding-left:7px!important;}.tabla-matriz td.cn{white-space:normal;text-align:left;padding:3px 6px!important;}.tabla-matriz td.cn.hay{background:#FFFBEB!important;border-left:3px solid #D97706;}
+.cn div{display:flex;gap:6px;padding:1.5px 0;line-height:1.25;}.cn div+div{border-top:1px solid #FDE68A;}.cn b{color:#B45309;flex:none;}.cn span{color:#431407;overflow-wrap:anywhere;}
+.tabla-matriz tr.fmas td{background:#FFFBEB!important;border-left:4px solid #D97706!important;border-bottom:1.5px solid #D97706;padding:5px 10px!important;text-align:left;white-space:normal;}
+.cols{column-count:3;column-gap:18px;column-rule:1px solid #FDE68A;}.fmas p{margin:0;padding:1.5px 0;break-inside:avoid;line-height:1.3;color:#431407;overflow-wrap:anywhere;}.fmas b{color:#B45309;}
+.pg{display:inline-block;border-radius:6px;font-weight:700;white-space:nowrap;}.pg.si{background:#dcfce7;border:1.5px solid #2f7d3b;color:#2f7d3b;}.pg.no{background:#fff;border:1.5px solid #b91c1c;color:#b91c1c;}`;
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${liq?'Liquidacion':'Intermediarios'} ${de} al ${ha}${filtro?' '+esc(filtro):''}</title><style>${css}</style></head><body>
+<div class="bot"><button class="btn btn-verde btn-sm" onclick="window.print()">🖨️ Imprimir o guardar como PDF</button></div>
+<div class="hoja"><div class="enc"><div><b>Lácteos San Diego · ${quien}</b><small>Del ${largo(de)} al ${largo(ha)} · Precio por litro: ${fmtPeso(precio)}${filtro?' · Solo '+esc(filtro):''}${s.searchText?' · Búsqueda: '+esc(s.searchText):''} · Generado el ${largo(hoy())}</small></div>
+<div class="caja"><div><strong>${ids.length}</strong>${liq?'ganaderos':'intermediarios'}</div><div><strong>${fmtL(TL)}</strong>litros</div>${totNov?`<div class="nv"><strong>⚠️ ${totNov}</strong>novedades</div>`:''}<div><strong>${fmtPeso(TL*precio)}</strong>a pagar</div></div></div>${t.outerHTML}</div></body></html>`);
+  w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);
+}window.pdfMatriz=pdfMatriz;
 
 async function repProduccion(de,ha){
   const tab=document.getElementById('rep-tab-5');if(!tab)return;
