@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="version" content="v005">
   <title>🐄 Lácteos San Diego</title>
   <style>
     :root{--verde:#c2410c;--verde2:#ea580c;--verde3:#fed7aa;--crema:#fff7ed;--gris1:#f3f4f6;--gris2:#9ca3af;--gris3:#374151;--rojo:#dc2626;--rojo2:#fee2e2;--amarillo:#d97706;--amarillo2:#fef3c7;--azul:#1d4ed8;--azul2:#dbeafe;--naranja:#ea580c;--naranja2:#ffedd5;}
@@ -113,6 +114,7 @@
     /* Pantalla reportes sin límite de ancho */
     #screen-admin-reportes{max-width:100%;padding:20px;}
     /* MODAL CUSTOM */
+    .btn-motivo{background:var(--crema);border:2px solid var(--verde3);border-radius:14px;padding:16px 8px;font-size:16px;font-weight:700;color:var(--gris3);cursor:pointer;}.btn-motivo span{display:block;font-size:28px;margin-bottom:6px;}.btn-motivo:active{border-color:var(--verde2);background:var(--verde3);}
     .mc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:20px;}
     .mc-overlay.show{display:flex;}
     .mc-box{background:white;border-radius:20px;padding:24px;width:100%;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.25);animation:mcIn 0.2s ease;}
@@ -224,8 +226,9 @@
     <div id="reg-ya-existe" style="display:none;background:var(--amarillo2);border:2px solid var(--amarillo);border-radius:12px;padding:14px;margin-bottom:16px;font-size:14px;color:var(--amarillo);font-weight:600;"></div>
     <div class="alerta alerta-rojo" id="reg-error"></div>
     <div id="reg-fecha-wrap" style="display:none;" class="form-grupo"><label class="form-label">📅 Fecha de recolección</label><div class="form-grande"><input type="date" id="reg-fecha"></div></div>
-    <div class="form-grupo"><label class="form-label">🥛 ¿Cuántos LITROS?</label><div class="form-grande"><input type="number" id="reg-litros" placeholder="0" inputmode="decimal" min="0" step="0.5"></div></div>
+    <div class="form-grupo"><label class="form-label">🥛 ¿Cuántos LITROS?</label><div class="form-grande"><input type="number" id="reg-litros" placeholder="Escribe aquí" inputmode="decimal" min="0" step="0.5"></div></div>
     <button class="btn btn-verde" onclick="guardarRecoleccion()">✅ GUARDAR</button>
+    <button class="btn" style="margin-top:12px;background:white;color:var(--gris3);border:2px solid #d1d5db;" onclick="abrirNoEntrego()">🚫 No entregó leche</button>
     <div class="form-grupo" style="margin-top:16px;"><label class="form-label">📝 Novedad (opcional)</label><div class="form-grande"><textarea id="reg-novedad" placeholder="Ej: Vaca enferma, acceso difícil..."></textarea></div></div>
   </div>
 </div>
@@ -1129,6 +1132,26 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-no-entrego">
+  <div class="modal">
+    <div class="modal-titulo" style="margin-bottom:4px;">🚫 No entregó leche</div>
+    <div style="font-size:15px;color:var(--gris3);margin-bottom:18px;"><strong id="ne-nombre"></strong> · ¿Por qué? Toca el motivo y queda guardado.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button class="btn-motivo" onclick="guardarNoEntrego('No hubo leche')"><span>🥛</span>No hubo leche</button>
+      <button class="btn-motivo" onclick="guardarNoEntrego('Vaca enferma')"><span>🐄</span>Vaca enferma</button>
+      <button class="btn-motivo" onclick="guardarNoEntrego('No estaba')"><span>🏠</span>No estaba</button>
+      <button class="btn-motivo" onclick="guardarNoEntrego('Vía tapada')"><span>🚧</span>Vía tapada</button>
+    </div>
+    <button class="btn-motivo" style="width:100%;margin-top:10px;padding:14px;" onclick="otroNoEntrego()">✏️ Otro motivo</button>
+    <div id="ne-otro-wrap" style="display:none;margin-top:12px;">
+      <div class="alerta alerta-rojo" id="ne-error"></div>
+      <div class="campo"><input type="text" id="ne-otro" placeholder="Escribe el motivo" maxlength="120" autocomplete="off" oninput="document.getElementById('ne-error').classList.remove('show')"></div>
+      <button class="btn btn-verde" onclick="guardarNoEntrego(document.getElementById('ne-otro').value.trim())">✅ GUARDAR</button>
+    </div>
+    <button class="btn btn-gris" style="margin-top:12px;" onclick="cerrarModal('modal-no-entrego')">Cancelar</button>
+  </div>
+</div>
+
 <div class="mc-overlay" id="mc-overlay">
   <div class="mc-box">
     <div class="mc-msg" id="mc-msg"></div>
@@ -1742,6 +1765,20 @@ async function guardarRecoleccion(){
     ir('screen-rec-exito');resumenRec();
   }catch(e){alerta('reg-error',msjError(e),'rojo');if(_btn){_btn.disabled=false;_btn.textContent='✅ GUARDAR';}}
 }window.guardarRecoleccion=guardarRecoleccion;
+// ── NO ENTREGÓ LECHE: guarda 0 litros con el motivo como novedad, por el mismo camino de siempre (guardarRecoleccion) ──
+function abrirNoEntrego(){
+  if(!ganSel)return;document.getElementById('ne-nombre').textContent=ganSel.nombre;document.getElementById('ne-otro').value='';
+  document.getElementById('ne-otro-wrap').style.display='none';ocult('ne-error');abrirModal('modal-no-entrego');
+}window.abrirNoEntrego=abrirNoEntrego;
+function otroNoEntrego(){document.getElementById('ne-otro-wrap').style.display='block';document.getElementById('ne-otro').focus();}window.otroNoEntrego=otroNoEntrego;
+async function guardarNoEntrego(motivo){
+  if(!ganSel)return;if(!motivo){alerta('ne-error','Escribe el motivo','rojo');return;}
+  const nombre=ganSel.nombre,l=document.getElementById('reg-litros'),n=document.getElementById('reg-novedad'),antesL=l.value,antesN=n.value,ya=antesN.trim();cerrarModal('modal-no-entrego');
+  l.value='0';n.value='No entregó leche · '+motivo+(ya&&!ya.startsWith('No entregó leche')?' · '+ya:'');// si ya había escrito una novedad, no se pierde
+  await guardarRecoleccion();
+  if(document.getElementById('screen-rec-exito').classList.contains('active'))document.getElementById('exito-detalle').textContent=`${nombre} no entregó leche · ${motivo}`;
+  else if(!document.getElementById('reg-error').classList.contains('show')){l.value=antesL;n.value=antesN;}// dijo que no quería reemplazar lo que ya había: la pantalla queda como estaba
+}window.guardarNoEntrego=guardarNoEntrego;
 function abrirModalNuevoGanaderoRec(){
   document.getElementById('m-gan-rec-nombre').value='';
   document.getElementById('m-gan-rec-tel').value='';
@@ -4759,68 +4796,162 @@ function exportarInterMatriz(de,ha,precio){
   descargar(`INTERMEDIARIOS${filtroLabel} - ${de} al ${ha} - $${precio}/L\n${headers}${rows}\n${totRow}`,`intermediarios-${de}-${ha}${filtroRec!=='todos'?'-'+filtroRec:''}.csv`);
 }window.exportarInterMatriz=exportarInterMatriz;
 // ── PDF DE LIQUIDACIÓN E INTERMEDIARIOS ──
-// Toma la tabla que se ve en la pantalla (con su filtro y su búsqueda) y la abre lista para imprimir o guardar como PDF. Solo lee: no guarda ni cambia nada en la base.
-function pdfMatriz(tipo){
+// La app arma ella misma el archivo PDF, sin pasar por la ventana de imprimir: el iPhone no respeta el tamaño de hoja y cortaba la tabla. Así sale igual en todos los equipos.
+// Toma la tabla que se ve en la pantalla (con su filtro y su búsqueda). Solo lee: no guarda ni cambia nada en la base.
+// Ancho de cada letra de Helvetica y Helvetica negrita (códigos 32 a 255, dos cifras en base 36)
+const _PDF_W=['7q7q9vfgfgopij5b9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg7q7qg8g8g8fgs7ijijk2k2ijgzlmk27qdwijfgn5k2lmijlmk2ijgzk2ijq8ijijgz7q7q7qd1fg99fgfgdwfgfg7qfgfg6666dw66n5fgfgfgfg99dw7qfgdwk2dwdwdw9a789ag89qfg9q66fg99rsfgfg99rsij99rs9qgz9q9q666699999qfgrs99rsdw99q89qdwij7q99fgfgfgfg78fg99khaafgg899kh99b4g8999999fgex7q9999a5fgn6n6n6gzijijijijijijrsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopdwfgfgfgfg7q7q7q7qfgfgfgfgfgfgfgg8gzfgfgfgfgdwfgdw','7q99d6fgfgopk26m9999atg87q997q7qfgfgfgfgfgfgfgfgfgfg9999g8g8g8gzr3k2k2k2k2ijgzlmk27qfgk2gzn5k2lmijlmk2ijgzk2ijq8ijijgz997q99g8fg99fggzfggzfg99gzgz7q7qfg7qopgzgzgzgzatfg99gzfglmfgfgdwat7satg89qfg9q7qfgdwrsfgfg99rsij99rs9qgz9q9q7q7qdwdw9qfgrs99rsfg99q89qdwij7q99fgfgfgfg7sfg99khaafgg899kh99b4g8999999gzfg7q9999a5fgn6n6n6gzk2k2k2k2k2k2rsk2ijijijij7q7q7q7qk2k2lmlmlmlmlmg8lmk2k2k2k2ijijgzfgfgfgfgfgfgopfgfgfgfgfg7q7q7q7qgzgzgzgzgzgzgzg8gzgzgzgzgzfggzfg'];
+function _pdfTxt(t){// deja solo lo que la letra del PDF sabe escribir (tildes y ñ sí; emojis no)
+  const esp={'€':128,'‚':130,'„':132,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151};let o='';
+  for(const ch of String(t??'').normalize('NFC')){const c=ch.codePointAt(0);if(esp[ch])o+=String.fromCharCode(esp[ch]);else if(c===10||c===9)o+=' ';else if((c>=32&&c<127)||(c>=160&&c<256))o+=ch;else{const b=ch.normalize('NFD')[0];if(b!==ch&&b.charCodeAt(0)<127)o+=b;}}
+  return o.replace(/\s+/g,' ').trim();
+}
+function _pdfAncho(t,n,s){let w=0;for(let i=0;i<t.length;i++){const k=(t.charCodeAt(i)-32)*2;w+=parseInt(_PDF_W[n?1:0].substr(k,2),36)||278;}return w*s/1000;}
+function _pdfRenglones(t,n,s,max){// parte un texto en renglones que quepan; una palabra larguísima también se parte
+  const r=[];let l='';for(let p of t.split(' ')){while(_pdfAncho(p,n,s)>max&&p.length>1){let k=p.length-1;while(k>1&&_pdfAncho(p.slice(0,k),n,s)>max)k--;if(l){r.push(l);l='';}r.push(p.slice(0,k));p=p.slice(k);}
+    const j=l?l+' '+p:p;if(_pdfAncho(j,n,s)>max&&l){r.push(l);l=p;}else l=j;}
+  if(l||!r.length)r.push(l);return r;
+}
+function _pdfHoja(W,H){// una hoja: se dibuja midiendo desde arriba a la izquierda
+  const o=[],f=v=>(+v).toFixed(2).replace(/\.?0+$/,''),rgb=c=>{const m=/^#/.test(c)?[1,3,5].map(i=>parseInt(c.substr(i,2),16)):(c.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(Number);return m.map(v=>f(v/255)).join(' ');};
+  const ruta=(x,y,w,h,r)=>{const k=r*.4477,X=x+w,Y=H-y,B=Y-h;return`${f(x+r)} ${f(Y)} m ${f(X-r)} ${f(Y)} l ${f(X-k)} ${f(Y)} ${f(X)} ${f(Y-k)} ${f(X)} ${f(Y-r)} c ${f(X)} ${f(B+r)} l ${f(X)} ${f(B+k)} ${f(X-k)} ${f(B)} ${f(X-r)} ${f(B)} c ${f(x+r)} ${f(B)} l ${f(x+k)} ${f(B)} ${f(x)} ${f(B+k)} ${f(x)} ${f(B+r)} c ${f(x)} ${f(Y-r)} l ${f(x)} ${f(Y-k)} ${f(x+k)} ${f(Y)} ${f(x+r)} ${f(Y)} c`;};
+  const h={o,caja:(x,y,w,a,c)=>o.push(`${rgb(c)} rg ${f(x)} ${f(H-y-a)} ${f(w)} ${f(a)} re f`),
+    marco:(x,y,w,a,c,g)=>o.push(`${rgb(c)} RG ${f(g)} w ${f(x)} ${f(H-y-a)} ${f(w)} ${f(a)} re S`),
+    redonda:(x,y,w,a,r,c,b)=>o.push(`${rgb(c)} rg ${b?rgb(b)+' RG 1 w ':''}${ruta(x,y,w,a,r)} ${b?'B':'f'}`),
+    linea:(p,c,g)=>o.push(`${rgb(c)} RG ${f(g)} w 1 J 1 j ${p.map(([x,y],i)=>`${f(x)} ${f(H-y)} ${i?'l':'m'}`).join(' ')} S 0 J`),
+    figura:(p,c)=>o.push(`${rgb(c)} rg ${p.map(([x,y],i)=>`${f(x)} ${f(H-y)} ${i?'l':'m'}`).join(' ')} f`),
+    // al: 0 izquierda, 1 centro, 2 derecha
+    texto:(t,x,y,s,n,c,al)=>{if(!t)return;const w=al?_pdfAncho(t,n,s):0;let e='';for(let i=0;i<t.length;i++)e+=t.charCodeAt(i).toString(16).padStart(2,'0');o.push(`BT /F${n?2:1} ${f(s)} Tf ${rgb(c)} rg ${f(x-(al===1?w/2:al===2?w:0))} ${f(H-y)} Td <${e}> Tj ET`);},
+    chulo:(x,y,t,c)=>h.linea([[x,y+t*.5],[x+t*.36,y+t*.86],[x+t,y+t*.1]],c,t*.2),
+    alerta:(x,y,t)=>{h.figura([[x+t/2,y],[x+t,y+t*.92],[x,y+t*.92]],'#F59E0B');h.texto('!',x+t/2,y+t*.82,t*.78,1,'#3f2a00',1);}};
+  return h;
+}
+async function _pdfArchivo(hojas,W,H,titulo){// junta las hojas en un archivo .pdf de verdad
+  const enc=t=>{const b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i)&255;return b;},partes=[],pos=[];let largo=0;
+  const pon=b=>{partes.push(b);largo+=b.length;},obj=(n,cab,dat)=>{pos[n]=largo;pon(enc(`${n} 0 obj\n${cab}\n`));if(dat){pon(enc('stream\n'));pon(dat);pon(enc('\nendstream\n'));}pon(enc('endobj\n'));};
+  pon(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));const n=hojas.length,ids=hojas.map((_,i)=>6+i*2);
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${n}/Kids[${ids.map(i=>i+' 0 R').join(' ')}]>>`);
+  obj(3,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>');obj(4,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>');
+  obj(5,`<</Title<${[..._pdfTxt(titulo)].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('')}>>>`);
+  for(let i=0;i<n;i++){
+    let d=enc(hojas[i].o.join('\n')),z='';
+    try{if(window.CompressionStream){d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());z='/Filter/FlateDecode';}}catch(e){d=enc(hojas[i].o.join('\n'));z='';}// equipo viejo: sale igual, solo pesa más
+    obj(ids[i],`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${ids[i]+1} 0 R>>`);obj(ids[i]+1,`<<${z}/Length ${d.length}>>`,d);
+  }
+  const x=largo,t=6+n*2;pon(enc(`xref\n0 ${t}\n0000000000 65535 f \n${Array.from({length:t-1},(_,i)=>String(pos[i+1]).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${t}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${x}\n%%EOF`));
+  return new Blob(partes,{type:'application/pdf'});
+}
+function _pdfEntregar(blob,nombre,hojas){// en el celular: compartir o descargar; en el computador: se descarga de una
+  const bajar=()=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);};
+  let arch=null;try{arch=new File([blob],nombre,{type:'application/pdf'});}catch(e){}
+  if(!(navigator.maxTouchPoints>0&&arch&&navigator.canShare&&navigator.canShare({files:[arch]}))){bajar();avisoFlotante('✅ PDF descargado: '+nombre,'verde');return;}
+  return _enTurno(r=>{
+    document.getElementById('mc-msg').textContent=`📄 PDF listo · ${hojas} hoja${hojas===1?'':'s'}`;document.getElementById('mc-input').style.display='none';
+    document.getElementById('mc-btns').innerHTML='<div style="flex:1;display:grid;gap:10px;"><button class="btn btn-verde" id="mc-comp">📤 Compartir, guardar o imprimir</button><button class="btn btn-gris" id="mc-baja">⬇ Descargar</button><button class="btn btn-gris" id="mc-no">Cerrar</button></div>';
+    document.getElementById('mc-overlay').classList.add('show');const fin=()=>{_mcClose();r();};
+    document.getElementById('mc-comp').onclick=()=>{navigator.share({files:[arch],title:nombre}).then(fin).catch(e=>{if(e&&e.name==='AbortError')return;bajar();fin();});};
+    document.getElementById('mc-baja').onclick=()=>{bajar();fin();};document.getElementById('mc-no').onclick=fin;
+  });
+}
+async function pdfMatriz(tipo){
   const liq=tipo==='liq',s=liq?window._liqState:window._interState,tabla=s&&s.tabla;
   // Solo la tabla que dibujó este mismo reporte: una copia guardada sin conexión, u otro reporte que aún carga, mezclaría los pagos de una quincena con la tabla de otra
   if(!tabla||!tabla.isConnected){modalAlert('Lo que se ve es una copia guardada, o el reporte todavía está cargando. Con internet, toca 🔍 GENERAR REPORTE y vuelve a tocar 📄 PDF.');return;}
   if(!s.visibles.length){modalAlert('No hay nadie en la lista para sacar el PDF.');return;}
   if(s.pagosError||!s.pagosListos){modalAlert('⚠️ No se pudo leer quién ya está pagado, y el PDF podría decir "Sin pagar" de alguien que sí lo está. Toca 🔄 Reintentar y vuelve a sacar el PDF.');return;}
-  const w=window.open('','_blank');
-  if(!w){modalAlert('El navegador bloqueó la ventana del PDF. Permite las ventanas emergentes de esta página y vuelve a tocar 📄 PDF.');return;}
-  const {de,ha,precio,fechas,celda,totalColL,pagados}=s,ids=s.visibles.map(([id])=>id),n=fechas.length,parcial=s.filtroRec!=='todos'||!!s.searchText;
+  try{
+  const {de,ha,precio,fechas,celda,totalColL,pagados}=s,ids=s.visibles.map(([id])=>id),n=fechas.length,filas=[...tabla.tBodies[0].rows].filter(r=>!r.querySelector('td[colspan]')),fin=filas.slice(ids.length);
   const nov=id=>[...((liq?s.ganNovedades:s.intNovedades)[id]||[])].sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  const totNov=ids.reduce((t,id)=>t+nov(id).length,0),TL=ids.reduce((t,id)=>t+totalColL[id],0);
-  const dia=f=>['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(f+'T12:00:00').getDay()]+' '+fmtFechaCorta(f);
-  const largo=f=>new Date(f+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
-  // La tabla de la pantalla, sin botones ni notas desplegadas
-  const t=tabla.cloneNode(true);t.querySelectorAll('td[colspan]').forEach(x=>x.parentNode.remove());
-  const filas=[...t.tBodies[0].rows],gente=filas.slice(0,ids.length),fin=filas.slice(ids.length),grupos=[];
-  const nota=(h,c)=>{if(totNov)h.insertAdjacentHTML('beforeend',c);};
-  nota(t.tHead.rows[0],'<th class="cnh">📝 Notas</th>');
-  gente.forEach((tr,i)=>{
-    const id=ids[i],v=nov(id),g=document.createElement('tbody');g.append(tr);tr.className=i%2?'par':'';
-    v.forEach(x=>{const c=tr.cells[2+fechas.indexOf(x.fecha)];if(c)c.classList.add('connov');});
-    tr.cells[n+6].innerHTML=pagados[id]&&pagados[id].pagado?'<span class="pg si">✅ Pagado</span>':'<span class="pg no">Sin pagar</span>';
-    const rec=tr.cells[n+5];rec.innerHTML=rec.innerHTML.replace(' ▾','');
-    nota(tr,`<td class="cn${v.length?' hay':''}">${v.length>2?`<div><b>⬇</b><span><strong>${v.length} notas</strong>, están aquí abajo</span></div>`:v.map(x=>`<div><b>${fmtFechaCorta(x.fecha)}</b><span>${esc(x.novedad)}</span></div>`).join('')}</td>`);
-    if(v.length>2)g.insertAdjacentHTML('beforeend',`<tr class="fmas"><td colspan="${n+8}"><div class="cols">${v.map(x=>`<p><b>${dia(x.fecha)}</b> ${esc(x.novedad)}</p>`).join('')}</div></td></tr>`);
-    grupos.push(g);
+  const totNov=ids.reduce((t,id)=>t+nov(id).length,0),TL=ids.reduce((t,id)=>t+totalColL[id],0),parcial=s.filtroRec!=='todos'||!!s.searchText;
+  const dia=f=>['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'][new Date(f+'T12:00:00').getDay()]+' '+fmtFechaCorta(f),largo=f=>new Date(f+'T12:00:00').toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  const V='#c2410c',V3='#fed7aa',VO='#0f4d26',G='#e5e7eb',NA='#D97706',M=22,D=28;
+  // Medidas: oficio acostado (330 × 216 mm) hasta 16 días; con más días la hoja crece para que la letra no se encoja
+  const fijo=[82,48,...fechas.map(()=>D),31,56,29,33,50],sum=fijo.reduce((a,b)=>a+b,0),W=Math.max(935.43,Math.ceil(sum+(totNov?112:0)+M*2)),H=Math.round(W*612.28/935.43*100)/100,util=W-M*2;
+  const an=totNov?[...fijo,util-sum]:fijo.map(a=>a*util/sum),X=an.reduce((x,a)=>[...x,x[x.length-1]+a],[M]),cN=n+7,pie=H-20;
+  const hojas=[];let h,y;
+  const T=(t,c,yy,tam,neg,col,al)=>h.texto(t,al===1?X[c]+an[c]/2:al===2?X[c]+an[c]-4:X[c]+4,yy,tam,neg,col,al);
+  const cab=()=>{const nom=[liq?'Ganadero':'Intermediario',liq?'Recogedor':'Recibidor',...fechas.map(fmtFechaCorta),'Total L','A pagar','Nov.','Recogió','Estado','Notas'];an.forEach((a,c)=>{h.caja(X[c],y,a,15,c===n+2||c===n+3?VO:V);h.linea([[X[c]+a,y],[X[c]+a,y+15]],'#d98b66',.4);T(_pdfTxt(nom[c]),c,y+10,c===1?6.2:6.8,1,'#ffffff',c===0||c===cN?0:c===n+3?2:1);});y+=15;};
+  const nueva=()=>{h=_pdfHoja(W,H);hojas.push(h);y=24;};
+  const pastilla=(c,yc,t,bg,col,ic)=>{const tw=_pdfAncho(t,1,6.6)+(ic?8.5:0)+9,x=X[c]+(an[c]-tw)/2;h.redonda(x,yc-6,tw,12,ic===2||c===n+5?6:3,bg,col);if(ic===1)h.chulo(x+4,yc-2.8,5.6,col);if(ic===2)h.alerta(x+4,yc-3.4,6.4);h.texto(t,x+4.5+(ic?8.5:0),yc+2.4,6.6,1,col,0);};
+  // Encabezado con el resumen
+  const filtro=s.filtroRec!=='todos'?(s.recsUnicos.get(s.filtroRec)||s.filtroRec):'';nueva();
+  h.texto(_pdfTxt('Lácteos San Diego · '+(liq?'Liquidación de ganaderos':'Liquidación de intermediarios')),M,y+14,15,1,V,0);
+  h.texto(_pdfTxt(`Del ${largo(de)} al ${largo(ha)} · Precio por litro: ${fmtPeso(precio)}${filtro?' · Solo '+filtro:''}${s.searchText?' · Búsqueda: '+s.searchText:''} · Generado el ${largo(hoy())}`),M,y+27,8.4,0,'#555555',0);
+  let bx=W-M;[[fmtPeso(TL*precio),'a pagar'],...(totNov?[[String(totNov),'novedades',1]]:[]),[fmtL(TL),'litros'],[String(ids.length),liq?'ganaderos':'intermediarios']].forEach(([v,t,nv])=>{v=_pdfTxt(v);const w=Math.max(_pdfAncho(v,1,12)+(nv?13:0),_pdfAncho(t,0,7))+18;bx-=w;h.redonda(bx,y,w,31,6,nv?'#FEF3C7':V3);if(nv)h.alerta(bx+9,y+5,11);h.texto(v,bx+w/2+(nv?6.5:0),y+15,12,1,nv?'#B45309':V,1);h.texto(t,bx+w/2,y+25,7,0,'#555555',1);bx-=7;});
+  h.caja(M,y+37,util,2.2,V);y+=46;cab();
+  // Una fila por persona; con 3 o más notas, la franja va pegada debajo y nunca se separa de su fila
+  ids.forEach((id,i)=>{
+    const tr=filas[i],v=nov(id).map(x=>({f:x.fecha,t:_pdfTxt(x.novedad).slice(0,400)})),franja=v.length>2,ult=i===ids.length-1;
+    const nombre=_pdfRenglones(_pdfTxt(tr.cells[0].textContent),1,7.2,an[0]-7),rec=_pdfRenglones(_pdfTxt(tr.cells[1].textContent),0,6.6,an[1]-5);
+    const notas=franja?[]:v.map(x=>({f:x.f,r:_pdfRenglones(x.t,0,6.8,an[cN]-34)})),alN=notas.reduce((a,x)=>a+x.r.length*8+3,0)+3;
+    const al=Math.max(liq?20:17,nombre.length*8.4+4,rec.length*7.6+4,alN);let alF=0,cols=[];
+    if(franja){const an3=(util-24)/3,porCol=Math.ceil(v.length/3);cols=[0,1,2].map(k=>v.slice(k*porCol,(k+1)*porCol).map(x=>({f:x.f,r:_pdfRenglones(dia(x.f)+' '+x.t,0,6.8,an3-16)})));alF=Math.max(...cols.map(c=>c.reduce((a,x)=>a+x.r.length*8.2+2.5,0)))+7;}
+    if(y+al+alF+(ult?fin.length*16:0)>pie-6){nueva();cab();}
+    const yc=y+al/2,fondo=i%2?'#f9fafb':'#ffffff';h.caja(M,y,util,al,fondo);
+    fechas.forEach((f,d)=>{const td=tr.cells[2+d],c=2+d,bg=td.style.backgroundColor;if(bg){h.caja(X[c],y,an[c],al,bg);h.caja(X[c],y,2,al,td.style.borderLeftColor||bg);}
+      const hr=td.querySelector('div');if(td.classList.contains('vacio'))h.linea([[X[c]+an[c]/2-5,yc],[X[c]+an[c]/2+5,yc]],'#d1d5db',.8);else{T(_pdfTxt(td.firstChild.textContent),c,hr?yc-.8:yc+2.5,7.2,0,'#111111',1);if(hr)T(_pdfTxt(hr.textContent),c,yc+6.6,5.4,0,'#8b93a1',1);}});
+    h.caja(X[n+2],y,an[n+2],al,V3);h.caja(X[n+3],y,an[n+3],al,'#fff7ed');
+    if(v.length)h.caja(X[cN],y,an[cN],al,'#FFFBEB');
+    X.slice(1).forEach(x=>h.linea([[x,y],[x,y+al]],G,.5));h.linea([[M,y+al],[W-M,y+al]],G,.5);h.caja(X[1]-.8,y,1.6,al,V);if(v.length)h.caja(X[cN],y,2,al,NA);
+    v.forEach(x=>{const c=2+fechas.indexOf(x.f);if(c>1)h.marco(X[c]+.8,y+.8,an[c]-1.6,al-1.6,NA,1.4);});
+    nombre.forEach((t,k)=>T(t,0,yc-nombre.length*4.2+6.6+k*8.4,7.2,1,'#111111',0));rec.forEach((t,k)=>T(t,1,yc-rec.length*3.8+5.9+k*7.6,6.6,0,'#333333',1));
+    T(_pdfTxt(fmtL(totalColL[id])),n+2,yc+2.5,7.2,1,V,1);T(_pdfTxt(fmtPeso(totalColL[id]*precio)),n+3,yc+2.5,7.2,1,V,2);
+    if(v.length)pastilla(n+4,yc,String(v.length),'#FEF3C7','#B45309',2);else h.chulo(X[n+4]+an[n+4]/2-3.4,yc-3.4,6.8,'#15803d');
+    const rc=_pdfTxt(tr.cells[n+5].textContent).trim(),[a1,b1]=rc.split('/').map(Number);pastilla(n+5,yc,rc,a1>=b1?'#DCFCE7':'#FEE2E2',a1>=b1?'#15803d':'#DC2626');
+    if(pagados[id]&&pagados[id].pagado)pastilla(n+6,yc,'Pagado','#dcfce7','#2f7d3b',1);else pastilla(n+6,yc,'Sin pagar','#ffffff','#b91c1c');
+    if(franja){h.figura([[X[cN]+7,yc-2.5],[X[cN]+13,yc-2.5],[X[cN]+10,yc+2.5]],'#B45309');h.texto(v.length+' notas, aquí abajo',X[cN]+17,yc+2.4,6.8,1,'#431407',0);}
+    else{let yn=yc-alN/2+3;notas.forEach((x,k)=>{if(k)h.linea([[X[cN]+6,yn-.6],[W-M-5,yn-.6]],'#FDE68A',.6);h.texto(fmtFechaCorta(x.f),X[cN]+6,yn+6.6,6.8,1,'#B45309',0);x.r.forEach((t,j)=>h.texto(t,X[cN]+29,yn+6.6+j*8,6.8,0,'#431407',0));yn+=x.r.length*8+3;});}
+    y+=al;
+    if(franja){h.caja(M,y,util,alF,'#FFFBEB');h.caja(M,y,3,alF,NA);h.linea([[M,y+alF],[W-M,y+alF]],NA,1);const an3=(util-24)/3;
+      cols.forEach((c,k)=>{let yf=y+4;const x0=M+12+k*an3;if(k&&c.length)h.linea([[x0-6,y+4],[x0-6,y+alF-4]],'#FDE68A',.7);c.forEach(x=>{x.r.forEach((t,j)=>{const p=dia(x.f);if(!j){h.texto(_pdfTxt(p),x0,yf+6.6,6.8,1,'#B45309',0);h.texto(t.slice(_pdfTxt(p).length+1),x0+_pdfAncho(_pdfTxt(p)+' ',1,6.8),yf+6.6,6.8,0,'#431407',0);}else h.texto(t,x0,yf+6.6+j*8.2,6.8,0,'#431407',0);});yf+=x.r.length*8.2+2.5;});});y+=alF;}
   });
-  // Con filtro o búsqueda, TOTAL DÍA suma solo a los que salen en la hoja; con búsqueda no va DIFF, porque compara la ruta completa
-  if(parcial)fechas.forEach((f,i)=>{fin[0].cells[2+i].textContent=fmtL(ids.reduce((x,id)=>x+((celda[id]&&celda[id][f])||0),0));});
-  if(s.searchText)fin.splice(1);
-  fin.forEach(tr=>{nota(tr,'<td></td>');grupos[grupos.length-1].append(tr);});
-  t.tBodies[0].replaceWith(...grupos);
-  t.querySelectorAll('[onclick]').forEach(x=>x.removeAttribute('onclick'));
-  // Medidas: oficio acostado hasta 16 días; con más días la hoja crece para que la letra no se encoja
-  const anchos=[96,54,...fechas.map(()=>39),36,72,42,45,66],px=anchos.reduce((a,b)=>a+b,0)+(totNov?150:0),W=Math.max(330,Math.ceil(px*0.2646)+16),H=Math.round(W*216/330);
-  t.classList.add('fija');t.insertAdjacentHTML('afterbegin','<colgroup>'+anchos.map(a=>`<col style="width:${a}px">`).join('')+(totNov?'<col>':'')+'</colgroup>');
-  const quien=liq?'Liquidación de ganaderos':'Liquidación de intermediarios',filtro=s.filtroRec!=='todos'?(s.recsUnicos.get(s.filtroRec)||s.filtroRec):'';
-  const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n')+`
-@page{size:${W}mm ${H}mm;margin:9mm 8mm 11mm;}
-*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-html,body{background:white!important;margin:0;padding:0;min-height:0;max-width:none!important;width:100%!important;display:block!important;font-family:Arial,Helvetica,sans-serif;}
-.bot{padding:12px;text-align:center;background:#fff7ed;}@media screen{body{min-width:${px+30}px;}.hoja{padding:14px;}}@media print{.bot{display:none;}}
-.enc{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--verde);padding-bottom:7px;margin-bottom:9px;}
-.enc b{font-size:19px;color:var(--verde);}.enc small{display:block;font-size:11.5px;color:#555;margin-top:2px;}
-.caja{display:flex;gap:9px;}.caja div{background:var(--verde3);border-radius:9px;padding:6px 13px;text-align:center;font-size:9.5px;color:#555;}.caja strong{display:block;font-size:15px;color:var(--verde);}.caja .nv{background:#FEF3C7;}.caja .nv strong{color:#B45309;}
-.tabla-matriz{width:100%;font-size:9px;}.tabla-matriz th,.tabla-matriz td{position:static!important;padding:4px 3px!important;min-width:0!important;}.tabla-matriz th{font-size:8.5px!important;}
-.tabla-matriz .col-gan{max-width:none!important;font-size:9.5px;}.tabla-matriz td *{font-size:9px!important;}.tabla-matriz td:nth-child(2){white-space:normal;font-size:9px!important;}
-thead{display:table-header-group;}tbody,tr{break-inside:avoid;}
-.tabla-matriz tr td{background:#fff;}.tabla-matriz tr.par td:not([style*="background"]){background:#f9fafb;}.tabla-matriz td.connov{outline:2px solid #D97706;outline-offset:-2px;}
-.fija{table-layout:fixed;}.fija th:nth-child(2){font-size:7.5px!important;}.fija td,.fija th{padding:4px 1.5px!important;}.fija .col-gan{padding-left:4px!important;}.fija td:not(.cn) div{font-size:8px!important;}.fija td>span{padding:2px 5px!important;}
-.tabla-matriz th.cnh{text-align:left;padding-left:7px!important;}.tabla-matriz td.cn{white-space:normal;text-align:left;padding:3px 6px!important;}.tabla-matriz td.cn.hay{background:#FFFBEB!important;border-left:3px solid #D97706;}
-.cn div{display:flex;gap:6px;padding:1.5px 0;line-height:1.25;}.cn div+div{border-top:1px solid #FDE68A;}.cn b{color:#B45309;flex:none;}.cn span{color:#431407;overflow-wrap:anywhere;}
-.tabla-matriz tr.fmas td{background:#FFFBEB!important;border-left:4px solid #D97706!important;border-bottom:1.5px solid #D97706;padding:5px 10px!important;text-align:left;white-space:normal;}
-.cols{column-count:3;column-gap:18px;column-rule:1px solid #FDE68A;}.fmas p{margin:0;padding:1.5px 0;break-inside:avoid;line-height:1.3;color:#431407;overflow-wrap:anywhere;}.fmas b{color:#B45309;}
-.pg{display:inline-block;border-radius:6px;font-weight:700;white-space:nowrap;}.pg.si{background:#dcfce7;border:1.5px solid #2f7d3b;color:#2f7d3b;}.pg.no{background:#fff;border:1.5px solid #b91c1c;color:#b91c1c;}`;
-  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${liq?'Liquidacion':'Intermediarios'} ${de} al ${ha}${filtro?' '+esc(filtro):''}</title><style>${css}</style></head><body>
-<div class="bot"><button class="btn btn-verde btn-sm" onclick="window.print()">🖨️ Imprimir o guardar como PDF</button></div>
-<div class="hoja"><div class="enc"><div><b>Lácteos San Diego · ${quien}</b><small>Del ${largo(de)} al ${largo(ha)} · Precio por litro: ${fmtPeso(precio)}${filtro?' · Solo '+esc(filtro):''}${s.searchText?' · Búsqueda: '+esc(s.searchText):''} · Generado el ${largo(hoy())}</small></div>
-<div class="caja"><div><strong>${ids.length}</strong>${liq?'ganaderos':'intermediarios'}</div><div><strong>${fmtL(TL)}</strong>litros</div>${totNov?`<div class="nv"><strong>⚠️ ${totNov}</strong>novedades</div>`:''}<div><strong>${fmtPeso(TL*precio)}</strong>a pagar</div></div></div>${t.outerHTML}</div></body></html>`);
-  w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},500);
+  // TOTAL DÍA y DIFF. Con filtro o búsqueda, TOTAL DÍA suma solo a los que salen en la hoja; con búsqueda no va DIFF, porque compara la ruta completa
+  fin.forEach((tr,k)=>{if(k&&s.searchText)return;
+    h.caja(M,y,util,16,k?'#FEF9C3':V3);h.caja(M,y,an[0],16,k?'#EAB308':VO);T(k?'DIFF':'TOTAL DÍA',0,y+10.6,7.2,1,'#ffffff',0);
+    fechas.forEach((f,d)=>{const td=tr.cells[2+d];T(_pdfTxt(!k&&parcial?fmtL(ids.reduce((a,id)=>a+((celda[id]&&celda[id][f])||0),0)):td.textContent),2+d,y+10.6,k?7.6:7,1,k?td.style.color:V,1);});
+    if(k)T(_pdfTxt(tr.cells[n+2].textContent),n+2,y+10.6,7.4,1,tr.cells[n+2].style.color,1);else{T(_pdfTxt(fmtL(TL)),n+2,y+10.6,7.2,1,V,1);T(_pdfTxt(fmtPeso(TL*precio)),n+3,y+10.6,7,1,V,2);}
+    X.slice(1).forEach(x=>h.linea([[x,y],[x,y+16]],'#e7c9a4',.4));y+=16;});
+  hojas.forEach((p,i)=>{p.texto(_pdfTxt(`${liq?'Liquidación':'Intermediarios'} ${fmtFechaCorta(de)} al ${fmtFechaCorta(ha)}/${ha.slice(0,4)}`),M,H-9,6.6,0,'#777777',0);p.texto(`Hoja ${i+1} de ${hojas.length}`,W-M,H-9,6.6,0,'#777777',2);});
+  const nombre=`${liq?'Liquidacion':'Intermediarios'} ${de} al ${ha}${filtro?' '+_pdfTxt(filtro).replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]+/g,' ').trim():''}.pdf`;
+  await _pdfEntregar(await _pdfArchivo(hojas,Math.round(W*100)/100,H,nombre.slice(0,-4)),nombre,hojas.length);
+  }catch(e){console.error('pdfMatriz:',e);modalAlert('⚠️ No se pudo armar el PDF. Vuelve a generar el reporte e inténtalo otra vez.');}
 }window.pdfMatriz=pdfMatriz;
+// ── AVISO DE VERSIÓN NUEVA ──
+// Compara el número de esta página con el de la publicada. Mira al abrir, al entrar, al volver a la app y cada 5 minutos. "Después" = no molesta por 30 minutos (o hasta que se vuelva a abrir o entrar)
+const _VERSION=document.querySelector('meta[name="version"]')?.content||'';
+let _verHasta=0,_verMirando=false;
+async function _versionPublicada(){// baja solo el comienzo de la página, no toda
+  const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-999'}});if(!r.ok||!r.body)return'';
+  const l=r.body.getReader(),d=new TextDecoder();let t='',m=null;
+  while(!m&&t.length<5000){const{done,value}=await l.read();if(done)break;t+=d.decode(value,{stream:true});m=t.match(/<meta name="version" content="([^"]+)"/);}
+  l.cancel().catch(()=>{});return m?m[1]:'';
+}
+async function revisarVersion(entrando){
+  if(entrando)_verHasta=0;
+  if(!_VERSION||_verMirando||document.hidden||!navigator.onLine||Date.now()<_verHasta||document.getElementById('aviso-version'))return;
+  _verMirando=true;let v='';try{v=await _conLimite(_versionPublicada(),10000);}catch(e){}finally{_verMirando=false;}
+  if(!v||v===_VERSION||document.getElementById('aviso-version'))return;
+  let ya=null;try{ya=JSON.parse(sessionStorage.getItem('lsd_ver')||'null');}catch(e){}
+  if(ya&&ya.v===v&&Date.now()-ya.t<600000){_verHasta=ya.t+600000;return;}// acaba de actualizar y GitHub todavía entrega la anterior: se espera 10 minutos
+  if(document.querySelector('.mc-overlay.show')||[...document.querySelectorAll('button:disabled')].some(b=>/⏳/.test(b.textContent))){setTimeout(revisarVersion,20000);return;}// no se atraviesa en una pregunta ni mientras guarda
+  _pintarAvisoVersion(v);
+}
+function _pintarAvisoVersion(v){
+  const escrito=[...document.querySelectorAll('.screen.active:not([id^="screen-admin"]):not(#screen-login) input,.screen.active:not([id^="screen-admin"]) textarea,.modal-overlay.show input,.modal-overlay.show textarea')].some(e=>e.offsetParent&&/^(number|text|tel|textarea)$/.test(e.type)&&!/buscar/.test(e.id)&&e.value.trim());
+  const a=document.createElement('div');a.id='aviso-version';a.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10060;display:flex;align-items:center;justify-content:center;padding:20px;';
+  a.innerHTML=`<div class="mc-box" style="text-align:center;"><div style="font-size:46px;line-height:1;">🔄</div><div style="font-size:21px;font-weight:800;color:var(--verde);margin:12px 0 8px;">Hay una versión nueva</div><div style="font-size:15px;color:var(--gris3);line-height:1.5;margin-bottom:${escrito?12:20}px;">Actualiza para tener lo último. Tarda unos segundos y no se borra nada de lo guardado.</div>${escrito?'<div style="background:var(--amarillo2);color:var(--amarillo);border-radius:12px;padding:12px;font-size:14px;font-weight:700;margin-bottom:20px;">⚠️ Tienes algo escrito sin guardar. Toca «Después», guárdalo y luego actualiza.</div>':''}<button class="btn btn-verde" id="ver-ya">Actualizar ahora</button><button class="btn btn-gris" id="ver-luego" style="margin-top:10px;">Después</button></div>`;
+  document.body.appendChild(a);
+  document.getElementById('ver-luego').onclick=()=>{_verHasta=Date.now()+1800000;a.remove();};
+  document.getElementById('ver-ya').onclick=async()=>{
+    const b=document.getElementById('ver-ya');b.disabled=true;b.textContent='⏳ Actualizando...';
+    try{const r=await _conLimite(fetch(location.pathname,{cache:'reload'}),30000);if(!r.ok)throw new Error('http '+r.status);
+      if(!(await _conLimite(r.text(),30000)).includes(`<meta name="version" content="${v}"`))throw Object.assign(new Error('aún la anterior'),{code:'aun-no'});// se baja completa ANTES de recargar: con mala señal la app no se queda en blanco
+      try{sessionStorage.setItem('lsd_ver',JSON.stringify({v,t:Date.now()}));}catch(e){}location.replace(location.pathname);
+    }catch(e){a.remove();_verHasta=Date.now()+300000;avisoFlotante(e.code==='aun-no'?'⏳ La versión nueva todavía se está publicando. Sigue trabajando; te aviso otra vez en 5 minutos.':'📶 No se pudo bajar la versión nueva por la señal. Puedes seguir trabajando; te aviso otra vez en 5 minutos.','rojo');}
+  };
+}
+setTimeout(()=>revisarVersion(),4000);setInterval(()=>revisarVersion(),300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarVersion();});
+onAuthStateChanged(auth,u=>{if(u)revisarVersion(true);});// al entrar con su cuenta también
 
 async function repProduccion(de,ha){
   const tab=document.getElementById('rep-tab-5');if(!tab)return;
