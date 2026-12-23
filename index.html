@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v005">
+  <meta name="version" content="v007">
   <title>🐄 Lácteos San Diego</title>
   <style>
     :root{--verde:#c2410c;--verde2:#ea580c;--verde3:#fed7aa;--crema:#fff7ed;--gris1:#f3f4f6;--gris2:#9ca3af;--gris3:#374151;--rojo:#dc2626;--rojo2:#fee2e2;--amarillo:#d97706;--amarillo2:#fef3c7;--azul:#1d4ed8;--azul2:#dbeafe;--naranja:#ea580c;--naranja2:#ffedd5;}
@@ -114,7 +114,7 @@
     /* Pantalla reportes sin límite de ancho */
     #screen-admin-reportes{max-width:100%;padding:20px;}
     /* MODAL CUSTOM */
-    .btn-motivo{background:var(--crema);border:2px solid var(--verde3);border-radius:14px;padding:16px 8px;font-size:16px;font-weight:700;color:var(--gris3);cursor:pointer;}.btn-motivo span{display:block;font-size:28px;margin-bottom:6px;}.btn-motivo:active{border-color:var(--verde2);background:var(--verde3);}
+    .btn-motivo{background:var(--crema);border:2px solid var(--verde3);border-radius:14px;padding:16px 8px;font-size:16px;font-weight:700;color:var(--gris3);cursor:pointer;}.btn-motivo span{display:block;font-size:28px;margin-bottom:6px;}.btn-motivo:active{border-color:var(--verde2);background:var(--verde3);}.btn-motivo.sel{border-color:var(--verde);background:var(--verde3);color:var(--verde);box-shadow:0 0 0 2px var(--verde);}
     .mc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:20px;}
     .mc-overlay.show{display:flex;}
     .mc-box{background:white;border-radius:20px;padding:24px;width:100%;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,0.25);animation:mcIn 0.2s ease;}
@@ -1135,19 +1135,19 @@
 <div class="modal-overlay" id="modal-no-entrego">
   <div class="modal">
     <div class="modal-titulo" style="margin-bottom:4px;">🚫 No entregó leche</div>
-    <div style="font-size:15px;color:var(--gris3);margin-bottom:18px;"><strong id="ne-nombre"></strong> · ¿Por qué? Toca el motivo y queda guardado.</div>
+    <div style="font-size:15px;color:var(--gris3);margin-bottom:18px;"><strong id="ne-nombre"></strong> · ¿Por qué? Toca el motivo y después GUARDAR.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <button class="btn-motivo" onclick="guardarNoEntrego('No hubo leche')"><span>🥛</span>No hubo leche</button>
-      <button class="btn-motivo" onclick="guardarNoEntrego('Vaca enferma')"><span>🐄</span>Vaca enferma</button>
-      <button class="btn-motivo" onclick="guardarNoEntrego('No estaba')"><span>🏠</span>No estaba</button>
-      <button class="btn-motivo" onclick="guardarNoEntrego('Vía tapada')"><span>🚧</span>Vía tapada</button>
+      <button class="btn-motivo" onclick="elegirNoEntrego(this,'No hubo leche')"><span>🥛</span>No hubo leche</button>
+      <button class="btn-motivo" onclick="elegirNoEntrego(this,'Vaca enferma')"><span>🐄</span>Vaca enferma</button>
+      <button class="btn-motivo" onclick="elegirNoEntrego(this,'No estaba')"><span>🏠</span>No estaba</button>
+      <button class="btn-motivo" onclick="elegirNoEntrego(this,'Vía tapada')"><span>🚧</span>Vía tapada</button>
     </div>
-    <button class="btn-motivo" style="width:100%;margin-top:10px;padding:14px;" onclick="otroNoEntrego()">✏️ Otro motivo</button>
+    <button class="btn-motivo" style="width:100%;margin-top:10px;padding:14px;" onclick="elegirNoEntrego(this,'')">✏️ Otro motivo</button>
     <div id="ne-otro-wrap" style="display:none;margin-top:12px;">
       <div class="alerta alerta-rojo" id="ne-error"></div>
       <div class="campo"><input type="text" id="ne-otro" placeholder="Escribe el motivo" maxlength="120" autocomplete="off" oninput="document.getElementById('ne-error').classList.remove('show')"></div>
-      <button class="btn btn-verde" onclick="guardarNoEntrego(document.getElementById('ne-otro').value.trim())">✅ GUARDAR</button>
     </div>
+    <button class="btn btn-verde" id="ne-guardar" style="display:none;margin-top:14px;" onclick="guardarNoEntrego()">✅ GUARDAR</button>
     <button class="btn btn-gris" style="margin-top:12px;" onclick="cerrarModal('modal-no-entrego')">Cancelar</button>
   </div>
 </div>
@@ -1766,13 +1766,18 @@ async function guardarRecoleccion(){
   }catch(e){alerta('reg-error',msjError(e),'rojo');if(_btn){_btn.disabled=false;_btn.textContent='✅ GUARDAR';}}
 }window.guardarRecoleccion=guardarRecoleccion;
 // ── NO ENTREGÓ LECHE: guarda 0 litros con el motivo como novedad, por el mismo camino de siempre (guardarRecoleccion) ──
+let _neMotivo=null;// el motivo marcado (null = ninguno, '' = otro). Tocar un motivo solo lo marca: se guarda únicamente con GUARDAR
 function abrirNoEntrego(){
   if(!ganSel)return;document.getElementById('ne-nombre').textContent=ganSel.nombre;document.getElementById('ne-otro').value='';
-  document.getElementById('ne-otro-wrap').style.display='none';ocult('ne-error');abrirModal('modal-no-entrego');
+  _neMotivo=null;document.querySelectorAll('.btn-motivo').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('ne-otro-wrap').style.display=document.getElementById('ne-guardar').style.display='none';ocult('ne-error');abrirModal('modal-no-entrego');
 }window.abrirNoEntrego=abrirNoEntrego;
-function otroNoEntrego(){document.getElementById('ne-otro-wrap').style.display='block';document.getElementById('ne-otro').focus();}window.otroNoEntrego=otroNoEntrego;
-async function guardarNoEntrego(motivo){
-  if(!ganSel)return;if(!motivo){alerta('ne-error','Escribe el motivo','rojo');return;}
+function elegirNoEntrego(b,motivo){
+  _neMotivo=motivo;document.querySelectorAll('.btn-motivo').forEach(x=>x.classList.toggle('sel',x===b));ocult('ne-error');
+  document.getElementById('ne-otro-wrap').style.display=motivo?'none':'block';const g=document.getElementById('ne-guardar');g.style.display='block';g.scrollIntoView({block:'nearest'});if(!motivo)document.getElementById('ne-otro').focus();
+}window.elegirNoEntrego=elegirNoEntrego;
+async function guardarNoEntrego(){
+  if(!ganSel||_neMotivo===null)return;const motivo=_neMotivo||document.getElementById('ne-otro').value.trim();if(!motivo){alerta('ne-error','Escribe el motivo','rojo');return;}
   const nombre=ganSel.nombre,l=document.getElementById('reg-litros'),n=document.getElementById('reg-novedad'),antesL=l.value,antesN=n.value,ya=antesN.trim();cerrarModal('modal-no-entrego');
   l.value='0';n.value='No entregó leche · '+motivo+(ya&&!ya.startsWith('No entregó leche')?' · '+ya:'');// si ya había escrito una novedad, no se pierde
   await guardarRecoleccion();
@@ -4884,7 +4889,7 @@ async function pdfMatriz(tipo){
     const nombre=_pdfRenglones(_pdfTxt(tr.cells[0].textContent),1,7.2,an[0]-7),rec=_pdfRenglones(_pdfTxt(tr.cells[1].textContent),0,6.6,an[1]-5);
     const notas=franja?[]:v.map(x=>({f:x.f,r:_pdfRenglones(x.t,0,6.8,an[cN]-34)})),alN=notas.reduce((a,x)=>a+x.r.length*8+3,0)+3;
     const al=Math.max(liq?20:17,nombre.length*8.4+4,rec.length*7.6+4,alN);let alF=0,cols=[];
-    if(franja){const an3=(util-24)/3,porCol=Math.ceil(v.length/3);cols=[0,1,2].map(k=>v.slice(k*porCol,(k+1)*porCol).map(x=>({f:x.f,r:_pdfRenglones(dia(x.f)+' '+x.t,0,6.8,an3-16)})));alF=Math.max(...cols.map(c=>c.reduce((a,x)=>a+x.r.length*8.2+2.5,0)))+7;}
+    if(franja){const an3=(W-M-X[2]-20)/3,porCol=Math.ceil(v.length/3);cols=[0,1,2].map(k=>v.slice(k*porCol,(k+1)*porCol).map(x=>({f:x.f,r:_pdfRenglones(dia(x.f)+' '+x.t,0,6.8,an3-16)})));alF=Math.max(...cols.map(c=>c.reduce((a,x)=>a+x.r.length*8.2+2.5,0)))+7;}
     if(y+al+alF+(ult?fin.length*16:0)>pie-6){nueva();cab();}
     const yc=y+al/2,fondo=i%2?'#f9fafb':'#ffffff';h.caja(M,y,util,al,fondo);
     fechas.forEach((f,d)=>{const td=tr.cells[2+d],c=2+d,bg=td.style.backgroundColor;if(bg){h.caja(X[c],y,an[c],al,bg);h.caja(X[c],y,2,al,td.style.borderLeftColor||bg);}
@@ -4901,8 +4906,9 @@ async function pdfMatriz(tipo){
     if(franja){h.figura([[X[cN]+7,yc-2.5],[X[cN]+13,yc-2.5],[X[cN]+10,yc+2.5]],'#B45309');h.texto(v.length+' notas, aquí abajo',X[cN]+17,yc+2.4,6.8,1,'#431407',0);}
     else{let yn=yc-alN/2+3;notas.forEach((x,k)=>{if(k)h.linea([[X[cN]+6,yn-.6],[W-M-5,yn-.6]],'#FDE68A',.6);h.texto(fmtFechaCorta(x.f),X[cN]+6,yn+6.6,6.8,1,'#B45309',0);x.r.forEach((t,j)=>h.texto(t,X[cN]+29,yn+6.6+j*8,6.8,0,'#431407',0));yn+=x.r.length*8+3;});}
     y+=al;
-    if(franja){h.caja(M,y,util,alF,'#FFFBEB');h.caja(M,y,3,alF,NA);h.linea([[M,y+alF],[W-M,y+alF]],NA,1);const an3=(util-24)/3;
-      cols.forEach((c,k)=>{let yf=y+4;const x0=M+12+k*an3;if(k&&c.length)h.linea([[x0-6,y+4],[x0-6,y+alF-4]],'#FDE68A',.7);c.forEach(x=>{x.r.forEach((t,j)=>{const p=dia(x.f);if(!j){h.texto(_pdfTxt(p),x0,yf+6.6,6.8,1,'#B45309',0);h.texto(t.slice(_pdfTxt(p).length+1),x0+_pdfAncho(_pdfTxt(p)+' ',1,6.8),yf+6.6,6.8,0,'#431407',0);}else h.texto(t,x0,yf+6.6+j*8.2,6.8,0,'#431407',0);});yf+=x.r.length*8.2+2.5;});});y+=alF;}
+    if(franja){const xF=X[2],an3=(W-M-xF-20)/3;// empieza después de Recogedor; a la izquierda siguen las casillas de esa persona
+      h.caja(M,y-.5,xF-M,alF+.5,fondo);h.caja(X[1]-.8,y-.5,1.6,alF+.5,V);h.linea([[M,y+alF],[xF,y+alF]],G,.5);h.caja(xF,y,W-M-xF,alF,'#FFFBEB');h.caja(xF,y,3,alF,NA);h.linea([[xF,y+alF],[W-M,y+alF]],NA,1);
+      cols.forEach((c,k)=>{let yf=y+4;const x0=xF+11+k*an3;if(k&&c.length)h.linea([[x0-6,y+4],[x0-6,y+alF-4]],'#FDE68A',.7);c.forEach(x=>{x.r.forEach((t,j)=>{const p=dia(x.f);if(!j){h.texto(_pdfTxt(p),x0,yf+6.6,6.8,1,'#B45309',0);h.texto(t.slice(_pdfTxt(p).length+1),x0+_pdfAncho(_pdfTxt(p)+' ',1,6.8),yf+6.6,6.8,0,'#431407',0);}else h.texto(t,x0,yf+6.6+j*8.2,6.8,0,'#431407',0);});yf+=x.r.length*8.2+2.5;});});y+=alF;}
   });
   // TOTAL DÍA y DIFF. Con filtro o búsqueda, TOTAL DÍA suma solo a los que salen en la hoja; con búsqueda no va DIFF, porque compara la ruta completa
   fin.forEach((tr,k)=>{if(k&&s.searchText)return;
