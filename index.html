@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v008">
+  <meta name="version" content="v009">
   <title>🐄 Lácteos San Diego</title>
   <style>
     :root{--verde:#c2410c;--verde2:#ea580c;--verde3:#fed7aa;--crema:#fff7ed;--gris1:#f3f4f6;--gris2:#9ca3af;--gris3:#374151;--rojo:#dc2626;--rojo2:#fee2e2;--amarillo:#d97706;--amarillo2:#fef3c7;--azul:#1d4ed8;--azul2:#dbeafe;--naranja:#ea580c;--naranja2:#ffedd5;}
@@ -214,7 +214,7 @@
   </div>
   <div style="padding:12px 0 20px;">
     <div class="busca-fijo"><div class="buscador"><span class="ico">🔍</span><input type="text" id="buscar-input" placeholder="Escriba el nombre..." oninput="filtrarGanaderos()" autocomplete="off"></div>
-    <div id="ruta-leyenda" style="display:none;font-size:12.5px;font-weight:600;color:var(--gris3);padding:7px 4px 0;"><span class="punto punto-si"></span>Lo recoges tú &nbsp;&nbsp;<span class="punto punto-no"></span>Lo recoge otro</div></div>
+    </div>
     <div id="lista-ganaderos" class="lista-compacta"><div class="loading">Cargando...</div></div>
   </div>
 </div>
@@ -1758,16 +1758,15 @@ function _puntoRuta(id){// verde: lo recoge él · rojo: lo recoge otro · gris:
   if(!_rutaRec)return'';const g=_rutaRec[id];return`<span class="punto ${!g||!g.de?'':g.de===UA.uid?'punto-si':'punto-no'}"></span>`;
 }
 function renderGan(lista,regHoy={}){
-  document.getElementById('ruta-leyenda').style.display=_rutaRec?'block':'none';
   const c=document.getElementById('lista-ganaderos');
   if(ganList.length===0&&_ganNoCargo){avisoCarga(c,cargarGanaderos,_ganNoCargo);return;}
   if(lista.length===0){c.innerHTML='<div class="vacio"><div class="ico">🔍</div><p>No se encontraron ganaderos</p></div>';return;}
-  const mio=g=>!!(_rutaRec&&_rutaRec[g.id]&&_rutaRec[g.id].de===UA.uid);lista=[...lista.filter(mio),...lista.filter(g=>!mio(g))];// primero los que él recoge y después los demás; cada grupo ya viene en orden alfabético
+  const mio=g=>!!(_rutaRec&&_rutaRec[g.id]&&_rutaRec[g.id].de===UA.uid);const ajeno=g=>!!_rutaRec&&!mio(g)&&regHoy[g.id]!==undefined;lista=[...lista.filter(ajeno),...lista.filter(mio),...lista.filter(g=>!mio(g)&&!ajeno(g))];// arriba los de otro que él anotó ese día, después los suyos y al final los demás; cada grupo ya viene en orden alfabético
   c.innerHTML=lista.map(g=>{
     const reg=regHoy[g.id];
     const estado=reg!==undefined?`✅ ${fmtL(reg)}L`:'';
     const color='#15803d';
-    return`<div class="lista-item" data-ganid="${esc(g.id)}"><div><div class="nombre">${_puntoRuta(g.id)}${esc(g.nombre)}${reg!==undefined?` <span style="color:${color};font-size:13px;font-weight:700;">${estado}</span>`:''}</div><div class="detalle"><span>${esc(g.vereda||'Sin vereda')}</span>${_rutaRec&&_rutaRec[g.id]&&_rutaRec[g.id].de&&_rutaRec[g.id].de!==UA.uid?`<b>🚚 ${esc(_rutaRec[g.id].quien)}</b>`:''}</div></div><span class="flecha">›</span></div>`;
+    return`<div class="lista-item" data-ganid="${esc(g.id)}"><div><div class="nombre">${_puntoRuta(g.id)}${esc(g.nombre)}${reg!==undefined?` <span style="color:${color};font-size:13px;font-weight:700;">${estado}</span>`:''}</div><div class="detalle"><span>${esc(g.vereda||'Sin vereda')}</span></div></div><span class="flecha">›</span></div>`;
   }).join('');
   c.querySelectorAll('[data-ganid]').forEach(function(el){
     el.addEventListener('click',function(){selGan(this.getAttribute('data-ganid'));});
