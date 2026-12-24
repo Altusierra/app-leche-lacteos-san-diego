@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="version" content="v007">
+  <meta name="version" content="v008">
   <title>🐄 Lácteos San Diego</title>
   <style>
     :root{--verde:#c2410c;--verde2:#ea580c;--verde3:#fed7aa;--crema:#fff7ed;--gris1:#f3f4f6;--gris2:#9ca3af;--gris3:#374151;--rojo:#dc2626;--rojo2:#fee2e2;--amarillo:#d97706;--amarillo2:#fef3c7;--azul:#1d4ed8;--azul2:#dbeafe;--naranja:#ea580c;--naranja2:#ffedd5;}
@@ -114,6 +114,12 @@
     /* Pantalla reportes sin límite de ancho */
     #screen-admin-reportes{max-width:100%;padding:20px;}
     /* MODAL CUSTOM */
+    .punto{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;background:#d1d5db;vertical-align:-1px;flex:none;}
+    .busca-fijo{position:sticky;top:60px;z-index:50;background:var(--crema);margin:-12px 0 0;padding:12px 0 8px;}.busca-fijo .buscador{margin:0;}.busca-fijo .buscador input{padding:12px 12px 12px 44px;}
+    .lista-compacta .lista-item{padding:9px 12px;margin-bottom:6px;border-radius:10px;min-height:52px;}.lista-compacta .lista-item>div{min-width:0;flex:1;}
+    .lista-compacta .nombre{display:flex;align-items:baseline;font-size:16px;line-height:1.25;}.lista-compacta .nombre>span:last-child:not(.punto){margin-left:auto;padding:0 8px;white-space:nowrap;}.lista-compacta .detalle{display:flex;flex-wrap:wrap;column-gap:6px;margin:1px 0 0 18px;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere;}.lista-compacta .detalle b{flex-basis:100%;font-size:12px;font-weight:600;color:var(--gris3);}
+    .punto-si{background:#16a34a;}.punto-no{background:#dc2626;}
+    #barra{position:fixed;top:0;left:0;right:0;z-index:10070;pointer-events:none;opacity:0;transition:opacity .25s;}#barra.ve{opacity:1;}#barra i{display:block;height:6px;width:0;background:#16a34a;border-radius:0 6px 6px 0;box-shadow:0 0 8px rgba(22,163,74,.6);}#barra span{display:none;position:fixed;left:50%;bottom:104px;transform:translateX(-50%);width:max-content;max-width:92%;background:#14532d;color:white;font-size:14px;font-weight:700;padding:9px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3);text-align:center;}#barra.lenta span{display:block;}#barra.mal span{background:var(--rojo);}
     .btn-motivo{background:var(--crema);border:2px solid var(--verde3);border-radius:14px;padding:16px 8px;font-size:16px;font-weight:700;color:var(--gris3);cursor:pointer;}.btn-motivo span{display:block;font-size:28px;margin-bottom:6px;}.btn-motivo:active{border-color:var(--verde2);background:var(--verde3);}.btn-motivo.sel{border-color:var(--verde);background:var(--verde3);color:var(--verde);box-shadow:0 0 0 2px var(--verde);}
     .mc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:20px;}
     .mc-overlay.show{display:flex;}
@@ -206,9 +212,10 @@
     <button style="background:none;border:none;color:white;font-size:24px;cursor:pointer;" onclick="irPantalla('screen-rec-home')">←</button>
     <h1>Buscar Ganadero</h1><div style="width:40px;"></div>
   </div>
-  <div style="padding:20px;">
-    <div class="buscador"><span class="ico">🔍</span><input type="text" id="buscar-input" placeholder="Escriba el nombre..." oninput="filtrarGanaderos()" autocomplete="off"></div>
-    <div id="lista-ganaderos"><div class="loading">Cargando...</div></div>
+  <div style="padding:12px 0 20px;">
+    <div class="busca-fijo"><div class="buscador"><span class="ico">🔍</span><input type="text" id="buscar-input" placeholder="Escriba el nombre..." oninput="filtrarGanaderos()" autocomplete="off"></div>
+    <div id="ruta-leyenda" style="display:none;font-size:12.5px;font-weight:600;color:var(--gris3);padding:7px 4px 0;"><span class="punto punto-si"></span>Lo recoges tú &nbsp;&nbsp;<span class="punto punto-no"></span>Lo recoge otro</div></div>
+    <div id="lista-ganaderos" class="lista-compacta"><div class="loading">Cargando...</div></div>
   </div>
 </div>
 
@@ -1189,7 +1196,7 @@ let _compradoresList=[],_compradorSel=null,editCompId=null;
 // ── MODALES CUSTOM ──
 function _mcClose(){document.getElementById('mc-overlay').classList.remove('show');}
 let _turnoModal=Promise.resolve();
-function _enTurno(abrir){const p=_turnoModal.then(()=>new Promise(abrir));_turnoModal=p.catch(()=>{});return p;}// uno a la vez: un aviso que llega por detrás no borra la pregunta que está abierta
+function _enTurno(abrir){const p=_turnoModal.then(()=>{_bar.cambio=performance.now();return new Promise(abrir);});_turnoModal=p.catch(()=>{});return p;}// uno a la vez: un aviso que llega por detrás no borra la pregunta que está abierta
 function modalAlert(msg){
   return _enTurno(r=>{
     document.getElementById('mc-msg').textContent=msg;
@@ -1241,6 +1248,7 @@ async function iniciarSesionConRol(){
   if(rol==='recibidor')initRecibidor();else if(rol==='cuajador')initCuajador();else if(rol==='vendedor')initVendedor();else if(rol==='miniagricultura')initMiniagri();else initRec();
 }
 function ir(id){
+  _bar.cambio=performance.now();
   _entrando(false);
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -1259,7 +1267,7 @@ window.irPantalla=ir;
 function alerta(id,msg,tipo){const e=document.getElementById(id);if(e){e.className=`alerta alerta-${tipo} show`;e.textContent=msg;if(tipo!=='rojo')setTimeout(()=>e.classList.remove('show'),4000);}if(id==='login-error')_entrando(false);if(!e||!_aLaVista(e))avisoFlotante(msg,tipo);}
 function ocult(id){const e=document.getElementById(id);if(e)e.classList.remove('show');}
 function cerrarModal(id){document.getElementById(id).classList.remove('show');}window.cerrarModal=cerrarModal;
-function abrirModal(id){document.getElementById(id).classList.add('show');}
+function abrirModal(id){_bar.cambio=performance.now();document.getElementById(id).classList.add('show');}
 function hoy(){const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;}
 function getFechaReg(){return fechaReg||hoy();}
 // ── CAMBIO DE DÍA: si la app queda abierta de un día para otro, "hoy" pasa solo al día nuevo ──
@@ -1343,10 +1351,10 @@ function _avisarSenal(estado){
   document.body.classList.toggle('con-franja',estado!=='bien');
 }
 async function _conSenal(pedir){
-  const reloj=setTimeout(()=>{if(_senal==='bien')_avisarSenal('lenta');},8000);
+  const reloj=setTimeout(()=>{if(_senal==='bien')_avisarSenal('lenta');},8000);_barMas();
   try{const s=await pedir();_avisarSenal(sinSenal(s)?'sin':'bien');return s;}
   catch(e){if(e&&e.code==='unavailable')_avisarSenal('sin');throw e;}
-  finally{clearTimeout(reloj);}
+  finally{clearTimeout(reloj);_barMenos();}
 }
 function getDocs(q){return _conSenal(()=>_getDocsFb(q));}
 function getDoc(r){return _conSenal(()=>_getDocFb(r));}
@@ -1383,7 +1391,7 @@ XMLHttpRequest.prototype.open=function(metodo,url,...resto){_abrirXhr.call(this,
 async function _contestaServidor(){try{await getAggregateFromServer(query(collection(db,'configuracion'),limit(1)),{n:count()});}catch(e){if(['unavailable','deadline-exceeded','cancelled'].includes(e.code))throw e;}}
 async function guardarSeguro(trabajo){
   if(!navigator.onLine)throw Object.assign(new Error('Sin internet'),{code:'sin-internet'});
-  _memLecturas.clear();_finGuardado=Date.now()+_ESPERA_GUARDAR;
+  _memLecturas.clear();_finGuardado=Date.now()+_ESPERA_GUARDAR;_barMas(true);
   let seEnvio=false,vencido=false;
   const noLlego=()=>Object.assign(new Error('No llegó al servidor'),{code:'no-llego'}),corte=()=>{if(vencido)throw noLlego();};// pasado el límite ya no se envía nada: lo que se dijo en pantalla queda en firme
   const paso=async tx=>{
@@ -1394,7 +1402,7 @@ async function guardarSeguro(trabajo){
   };
   try{return await _conLimite(runTransaction(db,paso,{maxAttempts:3}),_ESPERA_GUARDAR);}
   catch(e){if(['sin-respuesta','unavailable','deadline-exceeded'].includes(e.code))throw seEnvio?Object.assign(new Error('Sin respuesta'),{code:'sin-respuesta'}):noLlego();throw e;}
-  finally{vencido=true;_memLecturas.clear();}
+  finally{vencido=true;_memLecturas.clear();_barMenos();}
 }
 const ponerDoc=(ref,datos,op)=>guardarSeguro(async tx=>{if(op)tx.set(ref,datos,op);else tx.set(ref,datos);});
 const cambiarDoc=(ref,datos)=>guardarSeguro(async tx=>{tx.update(ref,datos);});
@@ -1423,6 +1431,25 @@ async function borrarConRegistro(col,id,anotar){
   const ref=doc(db,col,id),refElim=doc(collection(db,'eliminaciones'));
   return guardarSeguro(async tx=>{const s=await tx.get(ref);if(!s.exists())return false;const d=s.data();const nota=Object.fromEntries(Object.entries(anotar(d)).filter(([,v])=>v!==undefined));tx.set(refElim,{...nota,coleccion:col,registroCompleto:d});tx.delete(ref);return true;});
 }
+// ── BARRITA DE CARGA: todo toque se ve. Con buen internet se llena de una; con mala señal avanza y se queda hasta que de verdad termina
+const _bar={n:0,w:0,ini:0,guarda:false,reloj:null,toque:-1e6,x:0,y:0,cambio:-1e6,orden:-1e6};// los tiempos van con performance.now(): no se daña si cambia la hora del celular
+function _barPinta(){const e=document.getElementById('barra')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'barra',innerHTML:'<i></i><span></span>'}));e.firstChild.style.width=_bar.w+'%';return e;}
+function _barEmpieza(){
+  clearInterval(_bar.reloj);_bar.ini=performance.now();_bar.w=18;const e=_barPinta();e.className='ve';
+  _bar.reloj=setInterval(()=>{const t=performance.now()-_bar.ini;if(_bar.n<=0&&t>160){_barTermina();return;}
+    _bar.w+=(92-_bar.w)*.035;_barPinta();if(t>2500){e.lastChild.textContent=_bar.guarda?'⏳ Guardando… tu toque sí entró, espera':'⏳ Cargando… la señal está lenta';e.classList.add('lenta');}},100);
+}
+function _barTermina(){clearInterval(_bar.reloj);_bar.reloj=null;_bar.guarda=false;_bar.w=100;const e=_barPinta();e.classList.remove('lenta');setTimeout(()=>{if(!_bar.reloj)e.classList.remove('ve');},260);}
+function _barMas(guarda){_bar.n++;if(guarda)_bar.guarda=true;if(!_bar.reloj&&(guarda||performance.now()-_bar.toque<1200))_barEmpieza();}
+function _barMenos(){_bar.n=Math.max(0,_bar.n-1);}
+document.addEventListener('click',ev=>{
+  if(!ev.isTrusted||!ev.target.closest)return;
+  // el segundo toque de un doble toque (mismo punto, seguido) no le pega a un botón de la pantalla que acaba de abrir; ni a otro ganadero si la lista se acaba de ordenar
+  const t=performance.now(),doble=t-_bar.toque<400&&_bar.cambio>=_bar.toque&&Math.hypot(ev.clientX-_bar.x,ev.clientY-_bar.y)<40;
+  if(doble||(t-_bar.orden<350&&ev.target.closest('#lista-ganaderos'))){ev.stopPropagation();ev.preventDefault();return;}
+  if(ev.target.closest('button,a,[onclick],[data-ganid],.lista-item')){_bar.toque=t;_bar.x=ev.clientX;_bar.y=ev.clientY;if(!_bar.reloj)_barEmpieza();}
+},true);
+document.addEventListener('input',()=>{_bar.cambio=-1e6;},true);// si escribió algo entre los dos toques, no es un doble toque
 // UN TOQUE, UN GUARDADO: mientras una acción está en curso, los demás toques no hacen nada
 const _enCurso=new Set();
 function unaVez(nombre,fn,texto){
@@ -1598,9 +1625,20 @@ function cambiarFechaRecogedor(){
   cargarGanaderos();resumenRec();
 }window.cambiarFechaRecogedor=cambiarFechaRecogedor;
 // ── "TE FALTA RECOGER" (recogedor) — AGREGADO ──
-// Un ganadero sale en la caja SOLO si: (1) este recogedor lo recogió en los últimos 3 días,
-// (2) él fue el ÚLTIMO en recogerlo (si otro lo recogió después, ya lo lleva otro), y
+// Un ganadero sale en la caja SOLO si: (1) alguien lo recogió en los últimos 3 días,
+// (2) el ganadero es SUYO: otro solo se lo queda cuando lo recoge 3 días seguidos (cubrir un día o dos no se lo quita), y
 // (3) HOY todavía NADIE lo ha recogido (ni él ni otro). Se quita solo al registrarlo hoy.
+let _rutaVieja={dia:'',regs:[]};// los registros de hace 4 a 7 días se leen una sola vez al día
+function _duenoRuta(regs){// de quién es el ganadero: el nuevo se lo queda cuando lo recoge 3 días seguidos; si nadie lo recogía hace más de 3 días, es del primero que lo recoja
+  let de='',quien='',otro='',n=0,ult='';
+  for(const x of regs){
+    const r=x.recogedorId||'';let gana=!de||r===de||(Date.parse(x.fecha)-Date.parse(ult))/864e5>3;
+    if(!gana){n=r===otro?n+1:1;otro=r;gana=n>=3;}
+    if(gana){de=r;quien=x.recogedorNombre||'';otro='';n=0;}
+    ult=x.fecha;
+  }
+  return{de,quien};
+}
 async function cargarPendientesRec(){
   const box=document.getElementById('rec-pendientes-box');if(!box)return;
   try{
@@ -1608,15 +1646,22 @@ async function cargarPendientesRec(){
     const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const b=new Date();const dIni=new Date(b);dIni.setDate(b.getDate()-3);
     const hoyStr=hoy(),iniStr=fmt(dIni);
-    const snap=await getDocs(query(collection(db,'recolecciones'),where('fecha','>=',iniStr),where('fecha','<=',hoyStr)));
-    const gan={};
+    const atras=n=>{const d=new Date(b);d.setDate(b.getDate()-n);return fmt(d);};
+    const [snap,sVie]=await Promise.all([getDocs(query(collection(db,'recolecciones'),where('fecha','>=',iniStr),where('fecha','<=',hoyStr))),_rutaVieja.dia===hoyStr?null:getDocs(query(collection(db,'recolecciones'),where('fecha','>=',atras(7)),where('fecha','<=',atras(4))))]);
+    if(sVie){const v=[];sVie.forEach(d=>v.push(d.data()));_rutaVieja={dia:sinSenal(sVie)?'':hoyStr,regs:v};}
+    const gan={},regs={},junta=x=>{if(x.ganaderoId&&x.fecha)(regs[x.ganaderoId]=regs[x.ganaderoId]||[]).push(x);};_rutaVieja.regs.forEach(junta);
     snap.forEach(d=>{const x=d.data();const id=x.ganaderoId;if(!id)return;
       if(!gan[id])gan[id]={nombre:x.ganaderoNombre||'',recogidoHoy:false,ultFecha:'',ultHora:'',ultRecogedor:''};
-      const g=gan[id];
+      const g=gan[id];junta(x);
       if(x.fecha===hoyStr){g.recogidoHoy=true;return;}
       const clave=(x.fecha||'')+' '+(x.hora||'');
       if(clave>(g.ultFecha+' '+g.ultHora)){g.ultFecha=x.fecha||'';g.ultHora=x.hora||'';g.ultRecogedor=x.recogedorId||'';if(x.ganaderoNombre)g.nombre=x.ganaderoNombre;}
     });
+    for(const id in gan){const g=gan[id],L=(regs[id]||[]).sort((a,b)=>(a.fecha+' '+(a.hora||'')).localeCompare(b.fecha+' '+(b.hora||'')));
+      Object.assign(g,_duenoRuta(L));// contando hoy: decide el punto y el 🚚 de la lista
+      if(g.ultFecha)g.ultRecogedor=_duenoRuta(L.filter(x=>x.fecha!==hoyStr)).de;// sin contar hoy: decide el cuadro
+    }
+    _rutaRec=gan;if(ganList.length){const orden=()=>[...document.querySelectorAll('#lista-ganaderos [data-ganid]')].map(e=>e.dataset.ganid).join(),antes=orden();filtrarGanaderos();if(antes&&antes!==orden())_bar.orden=performance.now();}
     const miBase=Object.values(gan).filter(g=>g.ultRecogedor===UA.uid);
     const pend=miBase.filter(g=>!g.recogidoHoy).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
     const total=miBase.length,hechos=total-pend.length;
@@ -1708,15 +1753,21 @@ async function cargarGanaderos(){
     renderGan(ganList,regHoyGan);
   }catch(e){console.error('Error cargando ganaderos:',e);_ganNoCargo='No se pudo cargar la lista de ganaderos.';avisoCarga('lista-ganaderos',cargarGanaderos,_ganNoCargo);}
 }
+let _rutaRec=null;// quién viene recogiendo a cada ganadero (regla de los 3 días). Lo llena cargarPendientesRec
+function _puntoRuta(id){// verde: lo recoge él · rojo: lo recoge otro · gris: nadie lo ha recogido en 3 días
+  if(!_rutaRec)return'';const g=_rutaRec[id];return`<span class="punto ${!g||!g.de?'':g.de===UA.uid?'punto-si':'punto-no'}"></span>`;
+}
 function renderGan(lista,regHoy={}){
+  document.getElementById('ruta-leyenda').style.display=_rutaRec?'block':'none';
   const c=document.getElementById('lista-ganaderos');
   if(ganList.length===0&&_ganNoCargo){avisoCarga(c,cargarGanaderos,_ganNoCargo);return;}
   if(lista.length===0){c.innerHTML='<div class="vacio"><div class="ico">🔍</div><p>No se encontraron ganaderos</p></div>';return;}
+  const mio=g=>!!(_rutaRec&&_rutaRec[g.id]&&_rutaRec[g.id].de===UA.uid);lista=[...lista.filter(mio),...lista.filter(g=>!mio(g))];// primero los que él recoge y después los demás; cada grupo ya viene en orden alfabético
   c.innerHTML=lista.map(g=>{
     const reg=regHoy[g.id];
     const estado=reg!==undefined?`✅ ${fmtL(reg)}L`:'';
     const color='#15803d';
-    return`<div class="lista-item" data-ganid="${esc(g.id)}"><div><div class="nombre">${esc(g.nombre)}${reg!==undefined?` <span style="color:${color};font-size:13px;font-weight:700;">${estado}</span>`:''}</div><div class="detalle">${esc(g.vereda||'Sin vereda')}</div></div><span class="flecha">›</span></div>`;
+    return`<div class="lista-item" data-ganid="${esc(g.id)}"><div><div class="nombre">${_puntoRuta(g.id)}${esc(g.nombre)}${reg!==undefined?` <span style="color:${color};font-size:13px;font-weight:700;">${estado}</span>`:''}</div><div class="detalle"><span>${esc(g.vereda||'Sin vereda')}</span>${_rutaRec&&_rutaRec[g.id]&&_rutaRec[g.id].de&&_rutaRec[g.id].de!==UA.uid?`<b>🚚 ${esc(_rutaRec[g.id].quien)}</b>`:''}</div></div><span class="flecha">›</span></div>`;
   }).join('');
   c.querySelectorAll('[data-ganid]').forEach(function(el){
     el.addEventListener('click',function(){selGan(this.getAttribute('data-ganid'));});
@@ -4621,7 +4672,7 @@ async function exportarLiqMatriz(de,ha,precio){
     const TLc=datosRep.reduce((ss,d)=>ss+(parseFloat(d.litros)||0),0);// todos los ganaderos, sin importar el filtro de la pantalla
     await guardarSeguro(async tx=>{tx.set(liqRef,{de,ha,precioPorLitro:precio,totalLitros:TLc,totalPesos:TLc*precio,totalGanaderos:Object.keys(ganMap).length,litrosPorDia,novedades,generadoPorId:UA.uid,generadoPorNombre:UA.nombre||UA.email,fechaGeneracion:hoy(),horaGeneracion:horaAhora(),timestamp:serverTimestamp()},{merge:true});});
   }catch(e){console.error('Error guardando liquidación:',e);avisoFlotante('⚠️ El archivo sí bajó, pero el total de la quincena no quedó guardado en la app. '+msjError(e,'Vuelve a tocar Exportar'),'rojo');}
-}window.exportarLiqMatriz=exportarLiqMatriz;
+}window.exportarLiqMatriz=unaVez('exportarLiqMatriz',exportarLiqMatriz);
 // ── DETALLE COMPLETO ──
 
 
